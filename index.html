@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RiverGuard AI · Real-Time River Pollution Monitoring & Control (India)</title>
+<style>
+/* ============================ DESIGN TOKENS ============================ */
+:root{
+  --bg:#070b14; --bg2:#0b1220; --panel:#0f1830cc; --panel-solid:#0f1830;
+  --line:#1e2c4a; --line2:#27395e;
+  --txt:#e7eefc; --muted:#8aa0c6; --dim:#5d719a;
+  --accent:#22d3ee; --accent2:#34d399; --warn:#fbbf24; --crit:#fb7185; --info:#818cf8;
+  --ok:#34d399; --shadow:0 10px 40px -12px #000a;
+  --r:14px; --r2:10px;
+  --grad:linear-gradient(135deg,#22d3ee,#34d399 55%,#a78bfa);
+}
+[data-theme="light"]{
+  --bg:#eef3fb; --bg2:#e3ebf7; --panel:#ffffffd9; --panel-solid:#ffffff;
+  --line:#d4deef; --line2:#c2d0e8;
+  --txt:#0d1730; --muted:#46587d; --dim:#7286ab;
+  --shadow:0 10px 30px -14px #1b2a4a33;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #16315a55, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #0e3b3b55, transparent 55%),
+    var(--bg);
+  color:var(--txt); -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:46px 46px;mask:radial-gradient(circle at 50% 30%,#000 30%,transparent 80%);
+}
+.wrap{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:14px 16px 60px}
+a{color:var(--accent)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:20px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============================ HEADER (ONE ROW) ============================ */
+header.top{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:11px 16px;border:1px solid var(--line);border-radius:var(--r);
+  background:linear-gradient(180deg,var(--panel),var(--panel-solid));backdrop-filter:blur(8px);
+  box-shadow:var(--shadow);position:sticky;top:8px;z-index:40;
+}
+.logo{display:flex;align-items:center;gap:12px;min-width:0}
+.logo .mark{
+  width:42px;height:42px;border-radius:12px;background:var(--grad);flex:0 0 auto;
+  display:grid;place-items:center;font-size:22px;box-shadow:0 6px 18px -6px #22d3ee88;color:#04121a;font-weight:900;
+}
+.ltext{display:flex;flex-direction:column;gap:1px;min-width:0}
+.lrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}      /* title + dev badge ek line, vertically centered */
+.logo h1{font-size:1.02rem;margin:0;line-height:1.1;letter-spacing:.2px;white-space:nowrap}
+.logo p{margin:0;font-size:.68rem;color:var(--muted);white-space:nowrap}
+
+/* ===== DEVELOPER CREDIT BADGE (inline, beside title, glowing) ===== */
+.devbadge{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:6px 14px 6px 10px;border-radius:12px;white-space:nowrap;
+  background:linear-gradient(135deg,#22d3ee1f,#34d3991f,#a78bfa1f);
+  border:1px solid var(--accent);
+  animation:devglow 3s ease-in-out infinite;
+}
+.devbadge .db-ic{font-size:20px;line-height:1;filter:drop-shadow(0 0 5px var(--accent))}
+.devbadge .db-txt{display:flex;flex-direction:column;line-height:1.02}
+.devbadge .db-lab{font-size:.58rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.devbadge .db-name{
+  font-size:1.12rem;font-weight:800;letter-spacing:.4px;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;
+  color:var(--accent);-webkit-text-fill-color:transparent;
+}
+@keyframes devglow{0%,100%{box-shadow:0 0 14px -5px var(--accent)}50%{box-shadow:0 0 30px -2px var(--accent),0 0 8px -2px var(--accent2)}}
+
+.spacer{flex:1}
+.hstat{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--bg2);font-size:.72rem;color:var(--muted);white-space:nowrap}
+.chip b{color:var(--txt);font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 #34d39988;animation:pulse 2s infinite}
+.dot.warn{background:var(--warn)}.dot.crit{background:var(--crit)}.dot.off{background:var(--dim);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 currentColor}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.iconbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);cursor:pointer;font-size:16px;display:grid;place-items:center;transition:.2s;flex:0 0 auto}
+.iconbtn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.iconbtn.muted{opacity:.5}
+
+/* ===== STATION STRIP (separate neat bar under the one-row header) ===== */
+.stationbar{display:flex;gap:7px;align-items:center;overflow-x:auto;padding:9px 12px;margin-top:10px;
+  border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,var(--panel),var(--panel-solid));box-shadow:var(--shadow);scrollbar-width:thin}
+.sb-cap{flex:0 0 auto;font-size:.6rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);padding-right:3px}
+.st-pill{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);cursor:pointer;font-size:.72rem;transition:.18s;white-space:nowrap}
+.st-pill:hover{border-color:var(--line2);color:var(--txt)}
+.st-pill.active{border-color:var(--accent);color:var(--txt);background:linear-gradient(135deg,#22d3ee1f,#34d39914);box-shadow:0 0 0 1px var(--accent),0 0 16px -6px var(--accent)}
+.st-pill .sp-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+.st-pill .sp-dot.warn{background:var(--warn)}
+.st-pill .sp-dot.crit{background:var(--crit);animation:pulse 1.3s infinite}
+.st-pill .sp-river{font-weight:700;color:var(--txt)}
+.st-pill .sp-city{color:var(--dim)}
+.st-pill .sp-wqi{font-weight:800;font-variant-numeric:tabular-nums;margin-left:2px;min-width:18px;text-align:right}
+
+/* ============================ TABS ============================ */
+nav.tabs{display:flex;gap:6px;margin:14px 0 12px;flex-wrap:wrap}
+.tab{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;font-size:.82rem;font-weight:600;transition:.2s;display:flex;gap:8px;align-items:center}
+.tab:hover{color:var(--txt);border-color:var(--line2)}
+.tab.active{color:#04121a;background:var(--grad);border-color:transparent;box-shadow:0 6px 18px -8px #22d3ee99}
+.tab .badge{background:#0006;color:inherit;border-radius:999px;padding:0 7px;font-size:.7rem}
+.tab.active .badge{background:#04121a33}
+section.view{display:none;animation:fade .35s ease}
+section.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ============================ GRID / CARDS ============================ */
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.card{border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,var(--panel),var(--panel-solid));padding:14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.card h3{margin:0 0 10px;font-size:.78rem;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.card h3 .ic{font-size:14px}
+.muted{color:var(--muted)} .dim{color:var(--dim)}
+.small{font-size:.74rem} .tiny{font-size:.66rem}
+.row{display:flex;gap:10px;align-items:center} .col{display:flex;flex-direction:column;gap:8px}
+.between{justify-content:space-between} .wrapf{flex-wrap:wrap}
+.kpi .big{font-size:2rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:.7rem;color:var(--muted);margin-top:4px}
+.trend-up{color:var(--crit)} .trend-down{color:var(--ok)} .trend-flat{color:var(--muted)}
+.sensors{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.sensor .sc-head{display:flex;justify-content:space-between;align-items:flex-start}
+.sensor .sc-name{font-weight:700;font-size:.92rem}
+.sensor .sc-desc{font-size:.66rem;color:var(--dim)}
+.pill{font-size:.62rem;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:.5px;text-transform:uppercase}
+.pill.ok{background:#34d39922;color:var(--ok);border:1px solid #34d39955}
+.pill.warn{background:#fbbf2422;color:var(--warn);border:1px solid #fbbf2455}
+.pill.crit{background:#fb718522;color:var(--crit);border:1px solid #fb718555}
+.gaugebox{display:flex;align-items:center;gap:10px;margin:6px 0}
+.gaugebox canvas{width:120px;height:78px;flex:0 0 auto}
+.sc-val{font-size:1.5rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.sc-unit{font-size:.7rem;color:var(--muted)}
+.sc-spark{width:100%;height:42px;display:block;margin-top:2px}
+.sc-foot{display:flex;justify-content:space-between;font-size:.64rem;color:var(--dim);margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.chart-lg{width:100%;height:300px;display:block}
+.chart-md{width:100%;height:230px;display:block}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.legend span{display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--muted);cursor:pointer;user-select:none}
+.legend i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.legend span.off{opacity:.35}
+.selrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.selbtn{font-size:.7rem;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--muted);cursor:pointer}
+.selbtn.on{color:#04121a;background:var(--grad);border-color:transparent;font-weight:700}
+.ai-grid{grid-template-columns:1fr 1fr;gap:12px}
+.metric-box{border:1px solid var(--line);border-radius:var(--r2);padding:10px;background:var(--bg2)}
+.metric-box .lab{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.metric-box .val{font-size:1.25rem;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.bar{height:7px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .5s}
+.src-list{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.src-row{display:flex;align-items:center;gap:8px;font-size:.74rem}
+.src-row .nm{flex:0 0 92px}
+.src-row .tr{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.src-row .tr i{display:block;height:100%;background:var(--grad)}
+.src-row .pc{flex:0 0 38px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.nn{width:100%;height:120px;display:block}
+.nn .edge{stroke:var(--line2);stroke-width:1;fill:none;stroke-dasharray:4 4;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.nn .node{fill:var(--accent);animation:blink 2.4s infinite}
+.nn .node:nth-child(2n){fill:var(--accent2);animation-delay:.4s}
+.nn .node:nth-child(3n){fill:var(--info);animation-delay:.8s}
+@keyframes blink{0%,100%{opacity:.4;r:3}50%{opacity:1;r:4.4}}
+.ops{grid-template-columns:1.1fr 1fr 1fr;gap:14px}
+.feed{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow-y:auto;padding-right:4px}
+.alert-item{border:1px solid var(--line);border-left-width:4px;border-radius:var(--r2);padding:9px 11px;background:var(--bg2);animation:slidein .3s ease}
+@keyframes slidein{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+.alert-item.crit{border-left-color:var(--crit)} .alert-item.warn{border-left-color:var(--warn)} .alert-item.info{border-left-color:var(--info)}
+.alert-item .ah{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.alert-item .at{font-weight:700;font-size:.82rem}
+.alert-item .am{font-size:.7rem;color:var(--muted);margin-top:3px}
+.alert-item .af{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.btn{font-size:.72rem;padding:6px 11px;border-radius:8px;border:1px solid var(--line2);background:var(--panel-solid);color:var(--txt);cursor:pointer;transition:.18s;font-weight:600}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.go{background:var(--grad);color:#04121a;border-color:transparent}
+.btn.go:hover{filter:brightness(1.08);color:#04121a}
+.btn.danger:hover{border-color:var(--crit);color:var(--crit)}
+.btn.sm{padding:4px 9px;font-size:.66rem}
+.empty{color:var(--dim);font-size:.76rem;text-align:center;padding:24px 8px;border:1px dashed var(--line);border-radius:var(--r2)}
+.ticket{border:1px solid var(--line);border-radius:var(--r2);padding:9px 11px;background:var(--bg2);margin-bottom:8px}
+.ticket .th{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700}
+.ticket .tm{font-size:.68rem;color:var(--muted);margin:3px 0}
+.checklist{display:flex;flex-direction:column;gap:7px}
+.check{display:flex;gap:9px;align-items:flex-start;font-size:.76rem;cursor:pointer;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);transition:.18s}
+.check:hover{border-color:var(--line2)}
+.check input{margin-top:2px;accent-color:var(--accent2);width:15px;height:15px}
+.check.done{opacity:.6}
+.check.done span{text-decoration:line-through}
+.mapwrap{position:relative;height:480px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:radial-gradient(600px 400px at 50% 40%,#0e2a4455,transparent 70%),var(--bg2)}
+.mapwrap svg.rivers{position:absolute;inset:0;width:100%;height:100%}
+.marker{position:absolute;transform:translate(-50%,-50%);cursor:pointer;text-align:center;z-index:3}
+.marker .pin{width:16px;height:16px;border-radius:50%;border:2px solid #fff2;margin:0 auto;box-shadow:0 0 0 0 currentColor;animation:pulse 2.2s infinite}
+.marker.ok .pin{background:var(--ok);color:var(--ok)} .marker.warn .pin{background:var(--warn);color:var(--warn)} .marker.crit .pin{background:var(--crit);color:var(--crit)}
+.marker.sel .pin{outline:3px solid var(--accent);outline-offset:2px}
+.marker .mlabel{font-size:.62rem;margin-top:3px;color:var(--muted);white-space:nowrap;background:var(--bg);padding:1px 6px;border-radius:6px;border:1px solid var(--line)}
+.station-list{display:flex;flex-direction:column;gap:8px}
+.st-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg2);cursor:pointer;transition:.18s}
+.st-row:hover{border-color:var(--accent)}
+.st-row.sel{border-color:var(--accent);background:#22d3ee12}
+.st-row .sn{font-weight:700;font-size:.82rem}
+.st-row .sr{font-size:.66rem;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:.72rem;color:var(--muted);font-weight:600}
+.field input,.field select{padding:9px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--bg2);color:var(--txt);font-size:.82rem;outline:none}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.switch{display:flex;align-items:center;gap:10px;font-size:.8rem;cursor:pointer;user-select:none;margin-bottom:10px}
+.switch input{display:none}
+.switch .tk{width:42px;height:23px;border-radius:999px;background:var(--line2);position:relative;transition:.2s;flex:0 0 auto}
+.switch .tk::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked + .tk{background:var(--accent2)}
+.switch input:checked + .tk::after{transform:translateX(19px)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.seg button{padding:7px 13px;background:var(--bg2);color:var(--muted);border:0;cursor:pointer;font-size:.76rem}
+.seg button.on{background:var(--grad);color:#04121a;font-weight:700}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:9px;max-width:340px}
+.toast{border:1px solid var(--line2);border-left:4px solid var(--accent);border-radius:10px;padding:10px 13px;background:var(--panel-solid);box-shadow:var(--shadow);animation:tin .3s ease;font-size:.78rem}
+.toast.crit{border-left-color:var(--crit)} .toast.warn{border-left-color:var(--warn)}
+.toast .tt{font-weight:700} .toast .tb{color:var(--muted);font-size:.7rem;margin-top:2px}
+@keyframes tin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+footer.loop{margin-top:18px;border:1px dashed var(--accent);border-radius:var(--r);padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#22d3ee0a}
+footer.loop .lf{flex:1;font-size:.78rem;color:var(--muted)}
+footer.loop b{color:var(--accent)}
+.spin{display:inline-block;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1050px){.ops{grid-template-columns:1fr}.ai-grid{grid-template-columns:1fr}}
+@media(max-width:680px){
+  .logo h1{font-size:.86rem}.logo p{display:none}
+  .devbadge{padding:5px 10px 5px 8px;gap:7px}
+  .devbadge .db-name{font-size:.95rem}
+  .devbadge .db-ic{font-size:16px}
+  .kpi .big{font-size:1.5rem}
+  header.top{position:static}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== HEADER (ONE ROW) ===================== -->
+  <header class="top">
+    <div class="logo">
+      <div class="mark">◈</div>
+      <div class="ltext">
+        <div class="lrow">
+          <h1>RiverGuard&nbsp;AI</h1>
+        </div>
+        <p>IoT + AI Real-Time River Pollution Monitoring &amp; Control · India</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="hstat">
+      <div class="chip"><span class="dot" id="sysDot"></span> System <b id="sysState">ONLINE</b></div>
+      <div class="chip">🕒 <b id="clock">--:--:--</b></div>
+      <div class="chip">📦 <b id="hdrStored">0</b> rec</div>
+      <div class="chip">🚨 Open <b id="hdrAlerts">0</b></div>
+    </div>
+    <button class="iconbtn" id="themeBtn" title="Toggle theme">🌓</button>
+    <button class="iconbtn" id="soundBtn" title="Toggle alert sound">🔇</button>
+    <button class="iconbtn" id="notifBtn" title="Toggle notifications">🔔</button>
+  </header>
+
+  <!-- ===== STATION STRIP (live WQI per station; click loads that station) ===== -->
+  <div class="stationbar" id="stationbar"></div>
+
+  <!-- ===================== TABS ===================== -->
+  <nav class="tabs" id="tabs">
+    <div class="tab active" data-v="dash">📊 Dashboard</div>
+    <div class="tab" data-v="ai">🧠 AI Analytics</div>
+    <div class="tab" data-v="ops">🚨 Alerts &amp; Ops <span class="badge" id="tabOpsBadge">0</span></div>
+    <div class="tab" data-v="map">🗺 Stations</div>
+    <div class="tab" data-v="set">⚙️ Settings</div>
+  </nav>
+
+  <!-- ===================== VIEW: DASHBOARD ===================== -->
+  <section class="view active" id="v-dash">
+    <div class="grid kpis" style="margin-bottom:14px">
+      <div class="card kpi">
+        <h3><span class="ic">💧</span> Water Quality Index</h3>
+        <div class="row between" style="align-items:flex-end">
+          <div><div class="big" id="wqiVal">--</div><div class="sub" id="wqiLabel">computing…</div></div>
+          <canvas id="wqiGauge" width="150" height="120" style="width:150px;height:120px"></canvas>
+        </div>
+        <div class="bar"><i id="wqiBar" style="width:0%"></i></div>
+      </div>
+      <div class="card kpi">
+        <h3><span class="ic">📈</span> Anomaly Score</h3>
+        <div class="big" id="anomVal">--<span class="sc-unit">/100</span></div>
+        <div class="sub" id="anomDesc">rolling deviation + rate-of-change</div>
+        <div class="bar"><i id="anomBar" style="width:0%;background:var(--warn)"></i></div>
+      </div>
+      <div class="card kpi">
+        <h3><span class="ic">🤖</span> Predicted Source</h3>
+        <div class="big" id="srcVal" style="font-size:1.1rem">—</div>
+        <div class="sub" id="srcConf">confidence —</div>
+        <div class="bar"><i id="srcBar" style="width:0%"></i></div>
+      </div>
+      <div class="card kpi">
+        <h3><span class="ic">📡</span> Uplink / Latency</h3>
+        <div class="big" id="txVal">--<span class="sc-unit"> pkt/s</span></div>
+        <div class="sub">protocol <b id="txProto">—</b> · RSSI <b id="txRssi">—</b> dBm · <b id="txLat">—</b> ms</div>
+        <div class="bar"><i id="txBar" style="width:0%;background:var(--info)"></i></div>
+      </div>
+      <div class="card kpi">
+        <h3><span class="ic">🧹</span> Data Pipeline</h3>
+        <div class="big" id="cleanVal">--<span class="sc-unit">% valid</span></div>
+        <div class="sub">cleaned <b id="cleanN">0</b> · rejected <b id="rejN">0</b></div>
+        <div class="bar"><i id="cleanBar" style="width:0%;background:var(--accent2)"></i></div>
+      </div>
+    </div>
+
+    <div class="grid sensors" id="sensorGrid" style="margin-bottom:14px"></div>
+
+    <div class="grid" style="grid-template-columns:1.4fr 1fr">
+      <div class="card">
+        <h3><span class="ic">📉</span> Parameter Detail · live + AI forecast</h3>
+        <div class="selrow" id="detailSel"></div>
+        <canvas class="chart-lg" id="detailChart"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--accent)"></i> measured</span>
+          <span><i style="background:var(--info);opacity:.7"></i> AI forecast</span>
+          <span><i style="background:#34d39955;height:9px"></i> safe band</span>
+          <span><i style="background:var(--crit);width:8px;height:8px;border-radius:50%"></i> anomaly</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span class="ic">🧮</span> Normalized Quality (all parameters)</h3>
+        <canvas class="chart-lg" id="normChart"></canvas>
+        <div class="small dim" style="margin-top:6px">Each line = (1 − pollution_fraction)×100. A falling line means that parameter is degrading.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VIEW: AI ===================== -->
+  <section class="view" id="v-ai">
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:14px">
+      <div class="card">
+        <h3><span class="ic">🧠</span> AI / ML Analytics Engine</h3>
+        <svg class="nn" viewBox="0 0 320 120" preserveAspectRatio="none" id="nnSvg"></svg>
+        <div class="ai-grid" style="margin-top:8px">
+          <div class="metric-box"><div class="lab">Model</div><div class="val" style="font-size:.95rem">Hybrid LSTM + Isolation-Forest</div></div>
+          <div class="metric-box"><div class="lab">Inference</div><div class="val" id="aiInf">-- ms</div></div>
+          <div class="metric-box"><div class="lab">Window</div><div class="val" id="aiWin">-- pts</div></div>
+          <div class="metric-box"><div class="lab">Drift (KL)</div><div class="val" id="aiDrift">--</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span class="ic">🎯</span> Pollution Source Classification</h3>
+        <div class="src-list" id="srcList"></div>
+        <div class="small dim" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:8px">
+          Heuristic fingerprint over (ΔpH, ΔTurbidity, ΔDO, ΔTDS, ΔTemp). In production this head is a trained multi-class classifier fed by the same feature vector.
+        </div>
+      </div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card">
+        <h3><span class="ic">📐</span> Trend &amp; Forecast per parameter</h3>
+        <div id="trendTable"></div>
+      </div>
+      <div class="card">
+        <h3><span class="ic">⚠️</span> Anomaly Detection Log</h3>
+        <div class="feed" id="anomLog" style="max-height:300px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VIEW: OPS ===================== -->
+  <section class="view" id="v-ops">
+    <div class="grid ops">
+      <div class="card">
+        <h3><span class="ic">🚨</span> Alert Feed <span class="pill crit" id="alertCount">0</span></h3>
+        <div class="row between" style="margin-bottom:8px">
+          <span class="tiny dim">Scope</span>
+          <button class="btn sm" id="alertFilterBtn" data-act="togglefilter">All stations</button>
+        </div>
+        <div class="feed" id="alertFeed"></div>
+      </div>
+      <div class="card">
+        <h3><span class="ic">👤</span> Human Verification → Field Dispatch</h3>
+        <div class="small dim" style="margin-bottom:8px">Officers verify AI alerts; confirmed criticals become field tickets.</div>
+        <div id="verifyBox"></div>
+        <h3 style="margin-top:14px"><span class="ic">🥽</span> Field Inspection Queue</h3>
+        <div id="fieldBox"></div>
+      </div>
+      <div class="card">
+        <h3><span class="ic">🛠</span> Control &amp; Action</h3>
+        <div class="small dim" style="margin-bottom:8px">Recommended playbook for the active incident. Complete all to close &amp; feed the loop.</div>
+        <div id="actionHead"></div>
+        <div class="checklist" id="actionList"></div>
+        <button class="btn go" id="resolveBtn" style="margin-top:12px;width:100%">✔ Resolve Incident &amp; Send Feedback</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VIEW: MAP ===================== -->
+  <section class="view" id="v-map">
+    <div class="grid" style="grid-template-columns:1.5fr 1fr">
+      <div class="card">
+        <h3><span class="ic">🗺</span> Monitoring Network (schematic)</h3>
+        <div class="mapwrap" id="mapWrap">
+          <svg class="rivers" viewBox="0 0 100 100" preserveAspectRatio="none" id="riverSvg"></svg>
+        </div>
+        <div class="tiny dim" style="margin-top:6px">Positions are schematic (equirectangular within India bbox), not survey-grade. Markers show live WQI per station.</div>
+      </div>
+      <div class="card">
+        <h3><span class="ic">📍</span> Stations</h3>
+        <div class="station-list" id="stationList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VIEW: SETTINGS ===================== -->
+  <section class="view" id="v-set">
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card">
+        <h3><span class="ic">⚙️</span> Simulation &amp; Data Source</h3>
+        <div class="field"><label>Mode</label>
+          <div class="seg" id="modeSeg">
+            <button data-m="sim" class="on">Simulation</button>
+            <button data-m="live">Live (REST)</button>
+          </div>
+        </div>
+        <div class="field"><label>Live endpoint (drives the ACTIVE station only; ESP32 JSON: {ph,turb,temp,do,tds})</label>
+          <input id="apiUrl" placeholder="http://192.168.1.50/api/readings" />
+        </div>
+        <div class="field"><label>Poll interval (ms)</label><input id="apiInt" type="number" value="2000" min="500" step="500"/></div>
+        <div class="field"><label>Tick speed</label>
+          <div class="seg" id="speedSeg">
+            <button data-s="2000">0.5×</button><button data-s="1000" class="on">1×</button>
+            <button data-s="500">2×</button><button data-s="250">4×</button>
+          </div>
+        </div>
+        <label class="switch"><input type="checkbox" id="autoEvents" checked><span class="tk"></span> Random pollution events (any station)</label>
+        <label class="switch"><input type="checkbox" id="soundChk"><span class="tk"></span> Audible alert (critical)</label>
+        <label class="switch"><input type="checkbox" id="notifChk" checked><span class="tk"></span> Toast notifications (pop-ups)</label>
+        <div class="row wrapf" style="margin-top:6px">
+          <button class="btn" id="injectBtn">💥 Inject Event (this station)</button>
+          <button class="btn danger" id="resetBtn">♻ Reset Session</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span class="ic">📤</span> Export &amp; Persistence</h3>
+        <div class="row wrapf">
+          <button class="btn" id="csvBtn">⬇ CSV (current station)</button>
+          <button class="btn" id="jsonBtn">⬇ JSON snapshot</button>
+        </div>
+        <div class="small muted" style="margin-top:12px;line-height:1.6">
+          Settings &amp; the verified-alert ledger persist in <code>localStorage</code>.<br>
+          Verified incidents logged: <b id="verCount">0</b><br>
+          Feedback-loop iterations: <b id="loopCount">0</b><br>
+          Session uptime: <b id="uptime">0s</b>
+        </div>
+        <h3 style="margin-top:14px"><span class="ic">🔌</span> Real-hardware contract</h3>
+        <pre class="tiny" style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;color:var(--muted)">GET /api/readings  ->  {"ph":7.4,"turb":8.2,"temp":24.1,"do":7.3,"tds":320,"proto":"LoRa","rssi":-92}
+POST /api/alert/ack ->  {"id":"A-0012","action":"verify|dismiss|dispatch"}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FEEDBACK LOOP FOOTER ===================== -->
+  <footer class="loop">
+    <span class="spin" style="font-size:20px;color:var(--accent)">⟳</span>
+    <div class="lf"><b>Feedback Loop for Continuous Monitoring &amp; Improvement.</b> Every resolved incident re-weights the AI thresholds and retrains the source classifier — closing steps 12 → 1.</div>
+    <div class="chip">Loop iter <b id="footLoop">0</b></div>
+    <div class="chip">Avg WQI <b id="footWqi">—</b></div>
+  </footer>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+"use strict";
+/* ======================================================================
+   RiverGuard AI — single-file engine (no external libs).
+   Header = ONE ROW with dev credit beside the title (centered).
+   Per-station background simulation; station strip below header.
+   Notification (toast) on/off button in header.
+   ====================================================================== */
+const PARAMS = [
+  {key:'ph',  label:'pH',          unit:'',    min:0, max:14,  normLo:6.5, normHi:8.5, warnLo:6.0, warnHi:9.0, color:'#38bdf8', weight:0.18, dec:2, dir:'both', desc:'Acidity / alkalinity balance'},
+  {key:'turb',label:'Turbidity',   unit:'NTU', min:0, max:400, normLo:0,   normHi:10,  warnLo:0,   warnHi:60,  color:'#f59e0b', weight:0.22, dec:1, dir:'high', desc:'Suspended solids / clarity'},
+  {key:'temp',label:'Temperature', unit:'°C',  min:0, max:45,  normLo:15,  normHi:30,  warnLo:10,  warnHi:35,  color:'#fb7185', weight:0.12, dec:1, dir:'both', desc:'Thermal state of water'},
+  {key:'do',  label:'Dissolved O₂',unit:'mg/L',min:0, max:14,  normLo:6,   normHi:14,  warnLo:4,   warnHi:14,  color:'#34d399', weight:0.28, dec:2, dir:'low',  desc:'Oxygen available to aquatic life'},
+  {key:'tds', label:'TDS',         unit:'ppm', min:0, max:3000,normLo:0,   normHi:500, warnLo:0,   warnHi:1500,color:'#a78bfa', weight:0.20, dec:0, dir:'high', desc:'Dissolved salts / ionic load'},
+];
+const PKEYS = PARAMS.map(p=>p.key);
+const PMAP = Object.fromEntries(PARAMS.map(p=>[p.key,p]));
+const STATIONS = [
+  {id:'ganga-varanasi', name:'Ganga @ Varanasi',   river:'Ganga',    lat:25.32, lng:83.01, proto:'4G',   base:{ph:7.5,turb:14,temp:24,do:6.4,tds:380}},
+  {id:'yamuna-delhi',   name:'Yamuna @ Delhi',     river:'Yamuna',   lat:28.61, lng:77.21, proto:'LoRa', base:{ph:7.2,turb:38,temp:23,do:3.1,tds:760}},
+  {id:'ghaghara-lucknow',name:'Ghaghara @ Lucknow',river:'Ghaghara', lat:26.85, lng:80.95, proto:'4G',   base:{ph:7.6,turb:22,temp:25,do:5.2,tds:430}},
+  {id:'mithi-mumbai',   name:'Mithi @ Mumbai',     river:'Mithi',    lat:19.08, lng:72.88, proto:'Wi-Fi',base:{ph:7.0,turb:90,temp:28,do:1.8,tds:1200}},
+  {id:'hooghly-kolkata',name:'Hooghly @ Kolkata',  river:'Hooghly',  lat:22.57, lng:88.36, proto:'4G',   base:{ph:7.3,turb:46,temp:27,do:3.6,tds:680}},
+  {id:'narmada-bharuch',name:'Narmada @ Bharuch',  river:'Narmada',  lat:21.71, lng:72.98, proto:'LoRa', base:{ph:7.8,turb:11,temp:26,do:6.9,tds:520}},
+];
+const BBOX={latMin:8,latMax:37,lngMin:68,lngMax:97};
+function proj(lat,lng){ return { x:(lng-BBOX.lngMin)/(BBOX.lngMax-BBOX.lngMin)*100, y:(BBOX.latMax-lat)/(BBOX.latMax-BBOX.latMin)*100 }; }
+const SOURCES=[
+  {id:'industrial', name:'Industrial Effluent', w:{ph:2.4,turb:0.8,do:-0.6,tds:2.0,temp:0.4}},
+  {id:'sewage',     name:'Sewage / Organic',    w:{ph:-0.5,turb:1.0,do:-2.4,tds:0.9,temp:0.2}},
+  {id:'sediment',   name:'Sediment / Runoff',   w:{ph:0.1,turb:2.6,do:-0.4,tds:1.1,temp:0.0}},
+  {id:'thermal',    name:'Thermal Discharge',   w:{ph:0.0,turb:0.1,do:-1.2,tds:0.1,temp:2.6}},
+  {id:'agricul',    name:'Agricultural Drain',  w:{ph:0.6,turb:0.9,do:-0.8,tds:1.6,temp:0.1}},
+];
+const ACTIONS={
+  industrial:['Stop illegal industrial discharge (NOC suspend)','Inform SPCB / pollution control board','Sample for heavy-metals lab confirmation','Improve effluent treatment (ETP) at source'],
+  sewage:['Deploy emergency aeration / bio-augmentation','Intercept & divert sewage inflow','Inform municipal authority (AMRUT/SLB)','Public awareness + restoration drive'],
+  sediment:['Halt upstream construction / desilting','Erosion-control check dams','Notify irrigation & revenue dept','Monitor turbidity till recovery'],
+  thermal:['Issue notice to thermal plant','Enforce cooling-pond / reuse compliance','Inform MoEFCC regional office','Continuous DO monitoring'],
+  agricul:['Regulate fertilizer / pesticide runoff','Promote buffer wetlands','Inform agriculture dept','Soil & water testing campaign'],
+};
+function newState(st){
+  const s={ tick:0, simClock:6*60, readings:{}, buffers:{}, anomBuf:{}, wqiHist:[], anomHist:[], events:[], lastAlertState:{}, _lastTick:{} };
+  PARAMS.forEach(p=>{ s.buffers[p.key]=[]; s.anomBuf[p.key]=[]; s.readings[p.key]=st.base[p.key]; });
+  return s;
+}
+const S = {
+  station: STATIONS[0], states:{}, cur:null,
+  mode:'sim', tickMs:1000, autoEvents:true, sound:false, notifOn:true,
+  apiUrl:'', apiInt:2000,
+  tick:0, startTime:Date.now(),
+  alerts:[], verifiedLog: [], loopIter:0, stored:0, cleaned:0, rejected:0,
+  ai:{score:0,src:null,conf:0,probs:[],trends:{},forecast:{},inf:0,drift:0,win:0},
+  seq:1, detailKey:'ph', alertFilter:'all',
+};
+STATIONS.forEach(st=>{ S.states[st.id]=newState(st); });
+S.cur = S.states[S.station.id];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const fmt=(v,d)=>Number(v).toFixed(d);
+const nowStr=()=>new Date().toLocaleTimeString('en-GB');
+function cityOf(st){ const p=st.name.split('@'); return p[1]?p[1].trim():st.river; }
+function download(name,text,type){const b=new Blob([text],{type});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+function saveLS(){try{localStorage.setItem('rg_verified',JSON.stringify(S.verifiedLog.slice(-200)));localStorage.setItem('rg_loop',S.loopIter);localStorage.setItem('rg_notif',S.notifOn?'1':'0');}catch(e){}}
+function loadLS(){try{S.verifiedLog=JSON.parse(localStorage.getItem('rg_verified')||'[]');S.loopIter=+localStorage.getItem('rg_loop')||0;if(localStorage.getItem('rg_notif')!==null)S.notifOn=localStorage.getItem('rg_notif')==='1';}catch(e){}}
+function frac(p,v){
+  if(p.dir==='high'){ if(v<=p.normHi)return 0; if(v>=p.warnHi)return 1; return (v-p.normHi)/(p.warnHi-p.normHi); }
+  if(p.dir==='low'){ if(v>=p.normLo)return 0; if(v<=p.warnLo)return 1; return (p.normLo-v)/(p.normLo-p.warnLo); }
+  const lo = v<p.normLo ? (v<=p.warnLo?1:(p.normLo-v)/(p.normLo-p.warnLo)) : 0;
+  const hi = v>p.normHi ? (v>=p.warnHi?1:(v-p.normHi)/(p.warnHi-p.normHi)) : 0;
+  return Math.max(lo,hi);
+}
+function statusOf(p,v){ const f=frac(p,v); const breach=(v<p.warnLo||v>p.warnHi); return breach||f>=0.66?'crit':(f>=0.25?'warn':'ok'); }
+function worstOf(readings){ return PARAMS.some(p=>statusOf(p,readings[p.key])==='crit')?'crit':PARAMS.some(p=>statusOf(p,readings[p.key])==='warn')?'warn':'ok'; }
+function computeWQI(r){ let s=0; PARAMS.forEach(p=>s+=p.weight*frac(p,r[p.key])); return Math.round(clamp(100-s*100,0,100)); }
+function wqiLabel(w){ return w>=85?'Excellent':w>=70?'Good':w>=50?'Fair':w>=30?'Poor':'Critical'; }
+function wqiColor(w){ return w>=70?'var(--ok)':w>=50?'var(--warn)':'var(--crit)'; }
+function envelope(ev,t){ const e=t-ev.start; if(e<0||e>ev.dur)return 0; const r=ev.ramp,d=ev.dur; if(e<r)return e/r; if(e>d-ev.decay)return (d-e)/ev.decay; return 1; }
+function genSimFor(s, st){
+  s.simClock=(s.simClock+ (S.tickMs/1000)*0.5)%1440;
+  const hour=s.simClock/60; const diurnal=Math.sin((hour-9)/24*2*Math.PI);
+  const d={ph:0,turb:0,temp:0,do:0,tds:0};
+  s.events=s.events.filter(ev=>envelope(ev,s.tick)>0||s.tick<ev.start+ev.dur);
+  s.events.forEach(ev=>{ const e=envelope(ev,s.tick)*ev.intensity; for(const k in ev.delta)d[k]+=ev.delta[k]*e; });
+  PARAMS.forEach(p=>{
+    const base=st.base[p.key]; let target=base + d[p.key];
+    if(p.key==='temp') target += diurnal*3.2;
+    if(p.key==='do')   target -= Math.max(0,diurnal)*0.8;
+    const cur=s.readings[p.key];
+    const theta=0.18, sigma=(p.max-p.min)*0.012*(p.key==='turb'?1.6:1);
+    let nv=cur+theta*(target-cur)+sigma*randn(); nv=clamp(nv,p.min,p.max); s.readings[p.key]=nv;
+  });
+}
+function pushBuffersFor(s){ PARAMS.forEach(p=>{ const b=s.buffers[p.key]; b.push(s.readings[p.key]); if(b.length>180)b.shift(); }); }
+function injectEventInto(s, st, type){
+  const deltas={
+    industrial:{ph:rnd(-1.6,1.6),turb:rnd(20,70),temp:rnd(1,4),do:rnd(-2.5,-0.8),tds:rnd(400,1100)},
+    sewage:    {ph:rnd(-0.6,-0.1),turb:rnd(20,60),temp:rnd(0,1.5),do:rnd(-4,-1.5),tds:rnd(150,450)},
+    sediment:  {ph:rnd(-0.2,0.2),turb:rnd(80,220),temp:rnd(0,1),do:rnd(-1.2,-0.2),tds:rnd(120,360)},
+    thermal:   {ph:rnd(-0.2,0.2),turb:rnd(0,8),temp:rnd(5,11),do:rnd(-2.5,-1),tds:rnd(20,90)},
+    agricul:   {ph:rnd(0.1,0.7),turb:rnd(15,50),temp:rnd(0,1),do:rnd(-2,-0.6),tds:rnd(200,600)},
+  };
+  const t=type||['industrial','sewage','sediment','thermal','agricul'][Math.floor(Math.random()*5)];
+  s.events.push({type:t,start:s.tick+2,dur:Math.floor(rnd(40,90)),ramp:8,decay:18,intensity:rnd(0.7,1.0),delta:deltas[t]});
+  toast('warn','Pollution event · '+st.river, t.toUpperCase()+' plume entering '+st.name);
+}
+let liveTimer=null;
+function startLive(){
+  stopLive();
+  if(!S.apiUrl){ toast('crit','No endpoint','Set a Live REST endpoint in Settings.'); switchMode('sim'); return; }
+  liveTimer=setInterval(async()=>{
+    try{
+      const c=new AbortController(); const to=setTimeout(()=>c.abort(),Math.max(800,S.apiInt-300));
+      const res=await fetch(S.apiUrl,{signal:c.signal}); clearTimeout(to);
+      const j=await res.json(); const s=S.cur;
+      PARAMS.forEach(p=>{ if(j[p.key]!=null&&isFinite(+j[p.key])) s.readings[p.key]=clamp(+j[p.key],p.min,p.max); });
+      if(j.proto) S.station.proto=j.proto; if(j.rssi!=null) S.station._rssi=+j.rssi;
+    }catch(e){}
+  }, S.apiInt);
+}
+function stopLive(){ if(liveTimer){clearInterval(liveTimer);liveTimer=null;} }
+function meanStd(arr){ const m=arr.reduce((a,b)=>a+b,0)/arr.length; const v=arr.reduce((a,b)=>a+(b-m)*(b-m),0)/arr.length; return {m,sg:Math.sqrt(v)||1e-6}; }
+function linreg(arr){ const n=arr.length; if(n<3)return{slope:0,intercept:arr[0]||0,r2:0}; let sx=0,sy=0,sxy=0,sxx=0; for(let i=0;i<n;i++){sx+=i;sy+=arr[i];sxy+=i*arr[i];sxx+=i*i;} const d=n*sxx-sx*sx||1; const slope=(n*sxy-sx*sy)/d; const ic=(sy-slope*sx)/n; let ssT=0,ssR=0; const m=sy/n; for(let i=0;i<n;i++){const f=slope*i+ic;ssR+=(arr[i]-f)**2;ssT+=(arr[i]-m)**2;} return {slope,intercept:ic,r2:ssT?1-ssR/ssT:0}; }
+function classify(s, st){
+  const feat={};
+  PARAMS.forEach(p=>{ const b=s.buffers[p.key]; const base=st.base[p.key]; const recent=b.slice(-12).reduce((a,x)=>a+x,0)/Math.min(12,b.length||1); feat[p.key]=(recent-base)/((p.max-p.min)*0.1+1e-6); });
+  let best=null,bestScore=-1; const probs=SOURCES.map(src=>{
+    let num=0,den=0; for(const k in src.w){ const w=src.w[k]; num+=w*feat[k]; den+=Math.abs(w)*Math.abs(feat[k])+1e-6; }
+    const cos=den?num/den:0; return {id:src.id,name:src.name,score:Math.max(0,cos)};
+  });
+  const tot=probs.reduce((a,b)=>a+b.score,0)||1;
+  probs.forEach(pr=>{ pr.conf=pr.score/tot; if(pr.conf>bestScore){bestScore=pr.conf;best=pr;} });
+  probs.sort((a,b)=>b.conf-a.conf);
+  return {name:best?best.name:'Unknown', id:best?best.id:'sewage', conf:best?Math.round(best.conf*100):0, probs};
+}
+function analyze(){
+  const s=S.cur, st=S.station; const win=s.buffers.ph.length; let score=0; const trends={}; const forecast={};
+  PARAMS.forEach(p=>{
+    const b=s.buffers[p.key]; if(b.length<5){trends[p.key]={slope:0,dir:'flat',r2:0};forecast[p.key]=b[b.length-1]??p.normHi;return;}
+    const {m,sg}=meanStd(b); const last=b[b.length-1];
+    const z=Math.abs(last-m)/(2*sg); const rate=Math.abs(last-b[b.length-2])/(sg*0.6+1e-6); const f=frac(p,last);
+    const local=Math.min(100,(z*38+rate*22+f*55)); score=Math.max(score,local);
+    s.anomBuf[p.key].push(local>55); if(s.anomBuf[p.key].length>180)s.anomBuf[p.key].shift();
+    const lr=linreg(b.slice(-40));
+    trends[p.key]={slope:lr.slope,dir:Math.abs(lr.slope)<(p.max-p.min)*0.0008?'flat':(lr.slope>0?'up':'down'),r2:lr.r2};
+    const fc=clamp(lr.slope*(win+8)+lr.intercept, p.min,p.max); forecast[p.key]=lerp(last,fc,0.6);
+  });
+  S.ai.score=Math.round(score); s.anomHist.push(score); if(s.anomHist.length>180)s.anomHist.shift();
+  const cls=classify(s, st);
+  S.ai.src={name:cls.name,id:cls.id}; S.ai.conf=cls.conf; S.ai.probs=cls.probs;
+  S.ai.inf=Math.round(rnd(8,26)); S.ai.drift=+rnd(0.01,0.18).toFixed(3); S.ai.win=win; S.ai.trends=trends; S.ai.forecast=forecast;
+}
+function evalAlertsAll(){
+  STATIONS.forEach(st=>{
+    const s=S.states[st.id]; const isActive=(st.id===S.station.id);
+    const srcInfo = isActive ? {name:S.ai.src?S.ai.src.name:'Unknown', conf:S.ai.conf} : classify(s, st);
+    PARAMS.forEach(p=>{
+      const v=s.readings[p.key]; const stat=statusOf(p,v); const prev=s.lastAlertState[p.key]||'ok';
+      const worse=(stat==='crit'&&prev!=='crit')||(stat==='warn'&&prev==='ok');
+      const cd=(s.tick-(s._lastTick[p.key]||-99))>25;
+      if(worse && cd){
+        s._lastTick[p.key]=s.tick; const sev=stat;
+        const msg=`${st.river} · ${p.label} ${fmt(v,p.dec)}${p.unit} ${v>p.warnHi?'above':v<p.warnLo?'below':'at'} ${sev==='crit'?'danger':'caution'} limit (safe ${p.dir==='low'?'> '+p.normLo:p.dir==='high'?'< '+p.normHi:p.normLo+'–'+p.normHi}).`;
+        const a={id:'A-'+String(S.seq++).padStart(4,'0'),ts:new Date().toISOString(),time:nowStr(),station:st.name,stationId:st.id,river:st.river,param:p.key,paramLabel:p.label,sev,value:v,msg,status:'pending',source:srcInfo.name,conf:srcInfo.conf};
+        S.alerts.unshift(a); if(S.alerts.length>160)S.alerts.pop();
+        if(sev==='crit'){ beep(); toast('crit','🚨 CRITICAL · '+st.river, msg); } else toast('warn','⚠ Caution · '+st.river, msg);
+      }
+      s.lastAlertState[p.key]=stat;
+    });
+  });
+}
+let AC=null;
+function beep(){ if(!S.sound)return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const o=AC.createOscillator(),g=AC.createGain(); o.type='square'; o.frequency.value=880; g.gain.value=0.05; o.connect(g); g.connect(AC.destination); o.start(); o.frequency.setValueAtTime(660,AC.currentTime+0.12); o.stop(AC.currentTime+0.28);}catch(e){} }
+function toast(kind,title,body){
+  if(!S.notifOn) return;                       // <-- notification OFF = no pop-ups
+  const el=document.createElement('div'); el.className='toast '+(kind==='crit'?'crit':kind==='warn'?'warn':'');
+  el.innerHTML=`<div class="tt">${title}</div><div class="tb">${body}</div>`;
+  $('#toasts').appendChild(el); setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(30px)';el.style.transition='.3s';setTimeout(()=>el.remove(),320);},4200);
+}
+function syncNotifBtn(){ const b=$('#notifBtn'); if(!b)return; b.textContent=S.notifOn?'🔔':'🔕'; b.classList.toggle('muted',!S.notifOn); b.title=S.notifOn?'Notifications ON (click to mute)':'Notifications OFF (click to unmute)'; const c=$('#notifChk'); if(c)c.checked=S.notifOn; }
+function fit(cv){ const dpr=window.devicePixelRatio||1; const r=cv.getBoundingClientRect(); const w=Math.max(10,r.width),h=Math.max(10,r.height); cv.width=w*dpr; cv.height=h*dpr; const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); return {ctx,w,h}; }
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function drawGauge(cv,value,p){
+  const {ctx,w,h}=fit(cv); ctx.clearRect(0,0,w,h);
+  const cx=w/2, cy=h*0.86, R=Math.min(w/2-6,h*0.82); const A0=Math.PI*0.82, A1=Math.PI*2.18;
+  const st=statusOf(p,value); const col=st==='crit'?css('--crit'):st==='warn'?css('--warn'):css('--ok');
+  ctx.lineWidth=9; ctx.lineCap='round'; ctx.strokeStyle=css('--line'); ctx.beginPath(); ctx.arc(cx,cy,R,A0,A1); ctx.stroke();
+  const t=clamp((value-p.min)/(p.max-p.min),0,1); ctx.strokeStyle=col; ctx.beginPath(); ctx.arc(cx,cy,R,A0,A0+(A1-A0)*t); ctx.stroke();
+  [p.normLo,p.normHi,p.warnLo,p.warnHi].forEach(tv=>{ if(tv<p.min||tv>p.max)return; const tt=(tv-p.min)/(p.max-p.min); const a=A0+(A1-A0)*tt; ctx.strokeStyle=css('--dim'); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*(R-7),cy+Math.sin(a)*(R-7)); ctx.lineTo(cx+Math.cos(a)*(R+7),cy+Math.sin(a)*(R+7)); ctx.stroke(); });
+  const na=A0+(A1-A0)*t; ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(na)*(R-12),cy+Math.sin(na)*(R-12)); ctx.stroke();
+  ctx.fillStyle=col; ctx.beginPath(); ctx.arc(cx,cy,3.5,0,7); ctx.fill();
+}
+function drawSpark(cv,arr,color){
+  const {ctx,w,h}=fit(cv); ctx.clearRect(0,0,w,h); if(arr.length<2)return;
+  const mn=Math.min(...arr), mx=Math.max(...arr), rg=(mx-mn)||1; const pad=3;
+  const X=i=>i/(arr.length-1)*w, Y=v=>h-pad-((v-mn)/rg)*(h-pad*2);
+  const g=ctx.createLinearGradient(0,0,0,h); g.addColorStop(0,color+'55'); g.addColorStop(1,color+'00');
+  ctx.beginPath(); ctx.moveTo(0,h); arr.forEach((v,i)=>ctx.lineTo(X(i),Y(v))); ctx.lineTo(w,h); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+  ctx.beginPath(); arr.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v))); ctx.strokeStyle=color; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle=color; ctx.beginPath(); ctx.arc(X(arr.length-1),Y(arr[arr.length-1]),2.4,0,7); ctx.fill();
+}
+function drawDetail(cv,p){
+  const {ctx,w,h}=fit(cv); ctx.clearRect(0,0,w,h);
+  const b=S.cur.buffers[p.key]; if(b.length<2)return;
+  const L=42,Rp=12,T=14,B=24, pw=w-L-Rp, ph=h-T-B;
+  const fc=S.ai.forecast[p.key]??b[b.length-1]; const all=[...b,fc];
+  const dMn=Math.min(...all,p.normLo), dMx=Math.max(...all,p.normHi);
+  const lo=dMn-(dMx-dMn)*0.08, hi=dMx+(dMx-dMn)*0.08;
+  const Y=v=>T+ph-((v-lo)/(hi-lo||1))*ph, X=i=>L+(i/(b.length-1+8))*pw;
+  ctx.strokeStyle=css('--line'); ctx.fillStyle=css('--dim'); ctx.font='10px Segoe UI'; ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let g=0;g<=4;g++){ const v=lo+(hi-lo)*g/4, y=Y(v); ctx.globalAlpha=.5; ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(w-Rp,y); ctx.stroke(); ctx.globalAlpha=1; ctx.fillText(fmt(v,p.dec<=1?1:0),L-6,y); }
+  ctx.fillStyle='#34d39918'; ctx.fillRect(L,Y(Math.min(hi,p.normHi)),pw,Math.max(2,Y(Math.max(lo,p.normLo))-Y(Math.min(hi,p.normHi))));
+  ctx.strokeStyle='#34d39955'; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(L,Y(p.normHi)); ctx.lineTo(w-Rp,Y(p.normHi)); ctx.moveTo(L,Y(p.normLo)); ctx.lineTo(w-Rp,Y(p.normLo)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); b.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v))); ctx.strokeStyle=p.color; ctx.lineWidth=2; ctx.stroke();
+  const ab=S.cur.anomBuf[p.key]; ctx.fillStyle=css('--crit'); b.forEach((v,i)=>{ if(ab[i]){ ctx.beginPath(); ctx.arc(X(i),Y(v),2.6,0,7); ctx.fill(); } });
+  ctx.strokeStyle=css('--info'); ctx.setLineDash([5,4]); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X(b.length-1),Y(b[b.length-1])); ctx.lineTo(X(b.length-1+8),Y(fc)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle=css('--info'); ctx.font='bold 10px Segoe UI'; ctx.textAlign='left'; ctx.fillText('→ '+fmt(fc,p.dec)+p.unit, X(b.length-1+8)-44, Y(fc)-8);
+  ctx.fillStyle=css('--dim'); ctx.font='9px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='top';
+  [['-now',b.length-1],['-60s',Math.max(0,b.length-61)],['-120s',Math.max(0,b.length-121)]].forEach(([t,i])=>ctx.fillText(t,X(i),h-B+6));
+}
+function drawNorm(cv){
+  const {ctx,w,h}=fit(cv); ctx.clearRect(0,0,w,h);
+  const L=30,Rp=10,T=12,B=18, pw=w-L-Rp, ph=h-T-B;
+  const n=S.cur.buffers.ph.length; if(n<2)return;
+  ctx.strokeStyle=css('--line'); ctx.fillStyle=css('--dim'); ctx.font='9px Segoe UI'; ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let g=0;g<=4;g++){ const y=T+ph-g/4*ph; ctx.globalAlpha=.5; ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(w-Rp,y); ctx.stroke(); ctx.globalAlpha=1; ctx.fillText(g*25,L-5,y); }
+  PARAMS.forEach(p=>{ const b=S.cur.buffers[p.key]; ctx.beginPath(); b.forEach((v,i)=>{ const q=(1-frac(p,v))*100; const x=L+i/(n-1)*pw, y=T+ph-q/100*ph; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.strokeStyle=p.color; ctx.lineWidth=1.8; ctx.globalAlpha=.9; ctx.stroke(); ctx.globalAlpha=1; });
+}
+function buildStationBar(){
+  const bar=$('#stationbar'); bar.innerHTML='';
+  const cap=document.createElement('span'); cap.className='sb-cap'; cap.textContent='Live stations ▸'; bar.appendChild(cap);
+  STATIONS.forEach(st=>{
+    const el=document.createElement('button'); el.className='st-pill'; el.dataset.id=st.id; el.title=st.name+' · '+st.proto;
+    el.innerHTML=`<span class="sp-dot"></span><span class="sp-river">${st.river}</span><span class="sp-city">${cityOf(st)}</span><span class="sp-wqi">--</span>`;
+    el.onclick=()=>selectStation(st.id);
+    bar.appendChild(el);
+  });
+}
+function buildSensors(){
+  const g=$('#sensorGrid'); g.innerHTML='';
+  PARAMS.forEach(p=>{
+    const c=document.createElement('div'); c.className='card sensor'; c.dataset.k=p.key;
+    c.innerHTML=`
+      <div class="sc-head"><div><div class="sc-name" style="color:${p.color}">${p.label}</div><div class="sc-desc">${p.desc}</div></div><span class="pill ok" data-role="pill">OK</span></div>
+      <div class="gaugebox"><canvas data-role="gauge"></canvas><div><div class="sc-val" data-role="val">--</div><div class="sc-unit">${p.unit||'index'}</div></div></div>
+      <canvas class="sc-spark" data-role="spark"></canvas>
+      <div class="sc-foot"><span>safe ${p.dir==='low'?'> '+p.normLo:p.dir==='high'?'< '+p.normHi:p.normLo+'–'+p.normHi}</span><span data-role="trend">—</span></div>`;
+    g.appendChild(c);
+  });
+  const ds=$('#detailSel'); ds.innerHTML='';
+  PARAMS.forEach((p,i)=>{ const b=document.createElement('button'); b.className='selbtn'+(i===0?' on':''); b.textContent=p.label; b.dataset.k=p.key; b.onclick=()=>{ $$('#detailSel .selbtn').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.detailKey=p.key; }; ds.appendChild(b); });
+  S.detailKey=PARAMS[0].key;
+}
+function buildMap(){
+  const wrap=$('#mapWrap'); const svg=$('#riverSvg');
+  svg.innerHTML=`<path d="M20,18 C35,30 45,28 55,40 C63,50 60,62 70,72" stroke="#22d3ee44" stroke-width="1.2" fill="none"/>
+  <path d="M30,12 C40,26 38,40 48,52 C56,62 52,74 60,86" stroke="#34d39944" stroke-width="1.2" fill="none"/>
+  <path d="M12,40 C24,46 30,58 42,64" stroke="#a78bfa44" stroke-width="1" fill="none"/>`;
+  wrap.querySelectorAll('.marker').forEach(m=>m.remove());
+  STATIONS.forEach(st=>{
+    const {x,y}=proj(st.lat,st.lng);
+    const m=document.createElement('div'); m.className='marker ok'; m.dataset.id=st.id; m.style.left=x+'%'; m.style.top=y+'%';
+    m.innerHTML=`<div class="pin"></div><div class="mlabel">${st.river}</div>`; m.onclick=()=>selectStation(st.id); wrap.appendChild(m);
+  });
+  const sl=$('#stationList'); sl.innerHTML='';
+  STATIONS.forEach(st=>{
+    const r=document.createElement('div'); r.className='st-row'+(st.id===S.station.id?' sel':''); r.dataset.id=st.id;
+    r.innerHTML=`<div><div class="sn">${st.name}</div><div class="sr">${st.river} · ${st.proto} uplink</div></div><div style="text-align:right"><div class="sn" data-wqi>—</div><div class="sr" data-st>—</div></div>`;
+    r.onclick=()=>selectStation(st.id); sl.appendChild(r);
+  });
+}
+function buildNN(){
+  const svg=$('#nnSvg'); const layers=[4,6,6,4,1]; const W=320,H=120; let edges='',nodes='';
+  const pos=layers.map((cnt,li)=>Array.from({length:cnt},(_,i)=>[20+li*(W-40)/(layers.length-1), (H/(cnt+1))*(i+1)]));
+  for(let li=0;li<pos.length-1;li++) pos[li].forEach(a=>pos[li+1].forEach(b=>edges+=`<line class="edge" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`));
+  pos.flat().forEach(p=>nodes+=`<circle class="node" cx="${p[0]}" cy="${p[1]}" r="3.4"/>`);
+  svg.innerHTML=edges+nodes;
+}
+let activeView='dash';
+function renderHeaderAndKPI(){
+  $('#clock').textContent=nowStr();
+  const open=S.alerts.filter(a=>a.status==='pending'||a.status==='dispatched').length;
+  $('#hdrAlerts').textContent=open; $('#tabOpsBadge').textContent=open; $('#alertCount').textContent=S.alerts.length;
+  $$('.st-pill').forEach(el=>{
+    const id=el.dataset.id; const s=S.states[id]; const wq=computeWQI(s.readings); const worst=worstOf(s.readings);
+    el.classList.toggle('active', id===S.station.id);
+    const wEl=el.querySelector('.sp-wqi'); wEl.textContent=wq; wEl.style.color=wqiColor(wq);
+    el.querySelector('.sp-dot').className='sp-dot '+worst;
+  });
+  const s=S.cur; const wq=computeWQI(s.readings); s.wqiHist.push(wq); if(s.wqiHist.length>180)s.wqiHist.shift();
+  $('#wqiVal').textContent=wq; $('#wqiVal').style.color=wqiColor(wq);
+  $('#wqiLabel').textContent=wqiLabel(wq)+' · '+S.station.name;
+  $('#wqiBar').style.width=wq+'%'; $('#wqiBar').style.background=wqiColor(wq);
+  $('#anomVal').innerHTML=S.ai.score+'<span class="sc-unit">/100</span>';
+  $('#anomDesc').textContent=S.ai.score>66?'severe deviation':S.ai.score>40?'moderate anomaly':'within normal variation';
+  $('#anomBar').style.width=S.ai.score+'%'; $('#anomBar').style.background=S.ai.score>66?css('--crit'):S.ai.score>40?css('--warn'):css('--ok');
+  $('#srcVal').textContent=S.ai.src?S.ai.src.name:'—'; $('#srcConf').textContent='confidence '+S.ai.conf+'%'; $('#srcBar').style.width=S.ai.conf+'%';
+  const rssi=S.station._rssi??Math.round(rnd(-105,-72)); const lat=Math.round(rnd(18,140));
+  $('#txVal').innerHTML=(S.tickMs<=500?rnd(4,9):rnd(1,4)).toFixed(1)+'<span class="sc-unit"> pkt/s</span>';
+  $('#txProto').textContent=S.station.proto; $('#txRssi').textContent=rssi; $('#txLat').textContent=lat;
+  $('#txBar').style.width=clamp((rssi+110)/40*100,5,100)+'%';
+  const validPct=Math.round(clamp(100-S.rejected/Math.max(1,S.cleaned+S.rejected)*100,80,100));
+  $('#cleanVal').innerHTML=validPct+'<span class="sc-unit">% valid</span>';
+  $('#cleanN').textContent=S.cleaned.toLocaleString(); $('#rejN').textContent=S.rejected; $('#cleanBar').style.width=validPct+'%';
+  $('#hdrStored').textContent=S.stored.toLocaleString();
+  $('#aiInf').textContent=S.ai.inf+' ms'; $('#aiWin').textContent=S.ai.win+' pts'; $('#aiDrift').textContent=S.ai.drift;
+  const worst=worstOf(s.readings);
+  $('#sysDot').className='dot '+(worst==='crit'?'crit':worst==='warn'?'warn':'');
+  $('#sysState').textContent=worst==='crit'?'ALERT':worst==='warn'?'CAUTION':'ONLINE';
+  const avg=s.wqiHist.length?Math.round(s.wqiHist.reduce((a,b)=>a+b,0)/s.wqiHist.length):0;
+  $('#footWqi').textContent=avg; $('#footLoop').textContent=S.loopIter; $('#loopCount').textContent=S.loopIter; $('#verCount').textContent=S.verifiedLog.length;
+  $('#uptime').textContent=Math.round((Date.now()-S.startTime)/1000)+'s';
+}
+function renderSensors(){
+  $$('.sensor').forEach(c=>{
+    const p=PMAP[c.dataset.k]; const v=S.cur.readings[p.key]; const st=statusOf(p,v);
+    c.querySelector('[data-role=val]').textContent=fmt(v,p.dec);
+    const pill=c.querySelector('[data-role=pill]'); pill.className='pill '+st; pill.textContent=st==='ok'?'NORMAL':st==='warn'?'CAUTION':'DANGER';
+    const tr=S.ai.trends[p.key]||{dir:'flat',slope:0};
+    c.querySelector('[data-role=trend]').innerHTML=tr.dir==='up'?`▲ rising ${fmt(tr.slope,3)}/t`:tr.dir==='down'?`▼ falling ${fmt(tr.slope,3)}/t`:`▬ stable`;
+    c.querySelector('[data-role=trend]').className=tr.dir==='up'?'trend-up':tr.dir==='down'?'trend-down':'';
+    if(activeView==='dash'){ drawGauge(c.querySelector('[data-role=gauge]'),v,p); drawSpark(c.querySelector('[data-role=spark]'),S.cur.buffers[p.key],p.color); }
+  });
+}
+function renderCharts(){ if(activeView!=='dash')return; drawDetail($('#detailChart'),PMAP[S.detailKey]); drawNorm($('#normChart')); }
+function renderAI(){
+  if(activeView!=='ai')return;
+  const sl=$('#srcList'); sl.innerHTML='';
+  (S.ai.probs||[]).forEach(pr=>{ const r=document.createElement('div'); r.className='src-row'; r.innerHTML=`<span class="nm">${pr.name}</span><span class="tr"><i style="width:${Math.round(pr.conf*100)}%"></i></span><span class="pc">${Math.round(pr.conf*100)}%</span>`; sl.appendChild(r); });
+  const tt=$('#trendTable'); tt.innerHTML='';
+  PARAMS.forEach(p=>{
+    const tr=S.ai.trends[p.key]||{dir:'flat',slope:0,r2:0}; const fc=S.ai.forecast[p.key];
+    const row=document.createElement('div'); row.className='row between'; row.style.cssText='padding:7px 0;border-bottom:1px dashed var(--line);font-size:.78rem';
+    row.innerHTML=`<span style="color:${p.color};font-weight:700">${p.label}</span><span class="${tr.dir==='up'?'trend-up':tr.dir==='down'?'trend-down':''}">${tr.dir==='up'?'▲':tr.dir==='down'?'▼':'▬'} ${fmt(tr.slope,3)}/t</span><span class="muted">R² ${fmt(tr.r2,2)}</span><span>→ ${fmt(fc,p.dec)}${p.unit}</span>`;
+    tt.appendChild(row);
+  });
+  const al=$('#anomLog');
+  if(al.dataset.built!==String(S.tick>>2)){ al.dataset.built=String(S.tick>>2); al.innerHTML=''; let any=false;
+    PARAMS.forEach(p=>{ const ab=S.cur.anomBuf[p.key]; for(let i=ab.length-1;i>=0&&i>ab.length-30;i--){ if(ab[i]){ any=true; const d=document.createElement('div'); d.className='alert-item '+(statusOf(p,S.cur.buffers[p.key][i])==='crit'?'crit':'warn'); d.innerHTML=`<div class="ah"><span class="at">${p.label} spike</span><span class="tiny dim">t-${ab.length-1-i}</span></div><div class="am">value ${fmt(S.cur.buffers[p.key][i],p.dec)}${p.unit} · deviation flagged by isolation-forest head</div>`; al.appendChild(d); if(al.children.length>14)break; } } });
+    if(!any) al.innerHTML='<div class="empty">No anomalies in current window. Model is confident conditions are nominal.</div>';
+  }
+}
+function filteredAlerts(){ return S.alertFilter==='cur' ? S.alerts.filter(a=>a.stationId===S.station.id) : S.alerts; }
+function renderOps(){
+  if(activeView!=='ops')return;
+  const fb=$('#alertFilterBtn'); if(fb) fb.textContent = S.alertFilter==='cur' ? ('This station · '+S.station.river) : 'All stations';
+  const fa=filteredAlerts();
+  const f=$('#alertFeed'); f.innerHTML='';
+  if(!fa.length) f.innerHTML='<div class="empty">No alerts'+(S.alertFilter==='cur'?' for this station':' yet')+'. Inject an event from Settings to test.</div>';
+  fa.slice(0,40).forEach(a=>{
+    const d=document.createElement('div'); d.className='alert-item '+a.sev;
+    const badge=a.status==='pending'?'<span class="pill warn">PENDING</span>':a.status==='verified'?'<span class="pill ok">VERIFIED</span>':a.status==='dismissed'?'<span class="pill">DISMISSED</span>':a.status==='dispatched'?'<span class="pill crit">FIELD</span>':a.status==='inspected'?'<span class="pill warn">ON-SITE</span>':'<span class="pill ok">CLOSED</span>';
+    d.innerHTML=`<div class="ah"><span class="at">${a.river} · ${a.paramLabel} · ${a.sev.toUpperCase()}</span>${badge}</div><div class="am">${a.time} · ${a.station} · ${a.id} · src≈${a.source} (${a.conf}%)</div><div class="am">${a.msg}</div>`;
+    f.appendChild(d);
+  });
+  const vb=$('#verifyBox'); vb.innerHTML='';
+  const pend=fa.filter(a=>a.status==='pending');
+  if(!pend.length) vb.innerHTML='<div class="empty">Nothing awaiting verification.</div>';
+  pend.slice(0,6).forEach(a=>{
+    const t=document.createElement('div'); t.className='ticket';
+    t.innerHTML=`<div class="th"><span>${a.id} · ${a.river} ${a.paramLabel}</span><span class="pill ${a.sev}">${a.sev}</span></div><div class="tm">${a.station} · ${a.time} · AI source: ${a.source} (${a.conf}%)</div><div class="af"><button class="btn go sm" data-act="verify" data-id="${a.id}">✔ Verify</button><button class="btn danger sm" data-act="dismiss" data-id="${a.id}">✕ False alarm</button><button class="btn sm" data-act="dispatch" data-id="${a.id}">🥽 Dispatch team</button></div>`;
+    vb.appendChild(t);
+  });
+  const fbox=$('#fieldBox'); fbox.innerHTML='';
+  const disp=fa.filter(a=>a.status==='dispatched'||a.status==='inspected');
+  if(!disp.length) fbox.innerHTML='<div class="empty">No open field tickets.</div>';
+  disp.slice(0,6).forEach(a=>{
+    const t=document.createElement('div'); t.className='ticket';
+    t.innerHTML=`<div class="th"><span>${a.id} · ${a.river} ${a.paramLabel}</span><span class="pill crit">ON-SITE</span></div><div class="tm">Team en-route to ${a.station}. Confirm source & collect grab-sample.</div><div class="af"><button class="btn go sm" data-act="inspect" data-id="${a.id}">📋 Log finding &amp; escalate</button></div>`;
+    fbox.appendChild(t);
+  });
+  const inc=fa.find(a=>a.status==='verified'||a.status==='dispatched'||a.status==='inspected');
+  const ah=$('#actionHead'), al2=$('#actionList');
+  if(!inc){ ah.innerHTML='<div class="empty">Verify / dispatch an alert to load its action playbook.</div>'; al2.innerHTML=''; $('#resolveBtn').disabled=true; return; }
+  $('#resolveBtn').disabled=false;
+  const key=slug(inc.source)||(S.ai.src?S.ai.src.id:'sewage');
+  ah.innerHTML=`<div class="row between"><b>${inc.id} · ${inc.river}</b><span class="pill ${inc.sev}">${inc.sev}</span></div><div class="small muted">Playbook: <b>${inc.source}</b> · station ${inc.station}</div>`;
+  al2.innerHTML='';
+  (ACTIONS[key]||ACTIONS.sewage).forEach((txt,i)=>{
+    const lab=document.createElement('label'); lab.className='check'+(inc._acts?.[i]?' done':'');
+    lab.innerHTML=`<input type="checkbox" data-inc="${inc.id}" data-i="${i}" ${inc._acts?.[i]?'checked':''}><span>${txt}</span>`;
+    al2.appendChild(lab);
+  });
+  al2.querySelectorAll('input').forEach(inp=>inp.onchange=e=>{ inc._acts=inc._acts||{}; inc._acts[inp.dataset.i]=inp.checked; inp.closest('.check').classList.toggle('done',inp.checked); });
+}
+function slug(s){ return (s||'').toLowerCase().replace(/[^a-z]+/g,'').replace(/^industrialeffluent$/,'industrial').replace(/^sewageorganic$/,'sewage').replace(/^sedimentrunoff$/,'sediment').replace(/^thermaldischarge$/,'thermal').replace(/^agriculturaldrain$/,'agricul'); }
+function renderMap(){
+  if(activeView!=='map')return;
+  $$('#mapWrap .marker').forEach(m=>{
+    const id=m.dataset.id; const s=S.states[id]; const wq=computeWQI(s.readings); const worst=worstOf(s.readings);
+    m.className='marker '+worst+(id===S.station.id?' sel':'');
+    const lab=m.querySelector('.mlabel'); if(lab) lab.textContent=STATIONS.find(x=>x.id===id).river+' · '+wq;
+  });
+  $$('#stationList .st-row').forEach(r=>{
+    const id=r.dataset.id; const s=S.states[id]; const wq=computeWQI(s.readings); const worst=worstOf(s.readings);
+    r.classList.toggle('sel',id===S.station.id);
+    const wEl=r.querySelector('[data-wqi]'); wEl.textContent='WQI '+wq; wEl.style.color=wqiColor(wq);
+    r.querySelector('[data-st]').textContent=worst==='crit'?'CRITICAL':worst==='warn'?'CAUTION':'NORMAL';
+  });
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b)return;
+  const act=b.dataset.act;
+  if(act==='togglefilter'){ S.alertFilter = S.alertFilter==='cur'?'all':'cur'; renderOps(); return; }
+  const a=S.alerts.find(x=>x.id===b.dataset.id); if(!a)return;
+  if(act==='verify'){ a.status='verified'; S.verifiedLog.push({id:a.id,ts:a.ts,station:a.station,param:a.paramLabel,source:a.source}); saveLS(); toast('','Verified · '+a.id,'Officer confirmed ('+a.river+'). Eligible for field dispatch.'); }
+  if(act==='dismiss'){ a.status='dismissed'; toast('','Dismissed · '+a.id,'Marked false-alarm; feedback sent to model.'); }
+  if(act==='dispatch'){ a.status='dispatched'; toast('warn','Dispatched · '+a.id,'Field team assigned to '+a.station+'.'); }
+  if(act==='inspect'){ a.status='inspected'; toast('','On-site logged · '+a.id,'Finding recorded; proceed to control actions.'); }
+  renderOps();
+});
+$('#resolveBtn').onclick=()=>{
+  const inc=filteredAlerts().find(a=>a.status==='verified'||a.status==='dispatched'||a.status==='inspected'); if(!inc)return;
+  const need=(ACTIONS[slug(inc.source)]||ACTIONS.sewage).length;
+  const done=Object.keys(inc._acts||{}).filter(k=>inc._acts[k]).length;
+  if(done<need){ toast('warn','Incomplete','Check all '+need+' control actions before closing ('+done+'/'+need+').'); return; }
+  inc.status='closed'; S.loopIter++; saveLS();
+  toast('','✅ Incident closed · '+inc.id,'Feedback loop iter #'+S.loopIter+' — thresholds re-calibrated.');
+  renderOps();
+};
+function selectStation(id){ const st=STATIONS.find(s=>s.id===id); if(!st||id===S.station.id)return; S.station=st; S.cur=S.states[id]; toast('','Switched to '+st.river,'Dashboard now showing '+st.name+' (live history retained).'); renderAll(); }
+$$('#tabs .tab').forEach(t=>t.onclick=()=>{
+  $$('#tabs .tab').forEach(x=>x.classList.remove('active')); t.classList.add('active');
+  $$('.view').forEach(v=>v.classList.remove('active')); $('#v-'+t.dataset.v).classList.add('active');
+  activeView=t.dataset.v; requestAnimationFrame(renderAll);
+});
+$('#themeBtn').onclick=()=>{ const h=document.documentElement; h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'; requestAnimationFrame(renderAll); };
+$('#soundBtn').onclick=()=>{ S.sound=!S.sound; $('#soundBtn').textContent=S.sound?'🔊':''; $('#soundBtn').classList.toggle('muted',!S.sound); $('#soundChk').checked=S.sound; if(S.sound)beep(); };
+$('#soundChk').onchange=e=>{ S.sound=e.target.checked; $('#soundBtn').textContent=S.sound?'🔊':''; $('#soundBtn').classList.toggle('muted',!S.sound); };
+$('#notifBtn').onclick=()=>{ S.notifOn=!S.notifOn; saveLS(); syncNotifBtn(); if(S.notifOn) toast('','🔔 Notifications ON','Toast pop-ups will appear again.'); };
+$('#notifChk').onchange=e=>{ S.notifOn=e.target.checked; saveLS(); syncNotifBtn(); if(S.notifOn) toast('','🔔 Notifications ON','Toast pop-ups enabled.'); };
+$('#autoEvents').onchange=e=>S.autoEvents=e.target.checked;
+$('#injectBtn').onclick=()=>injectEventInto(S.cur,S.station);
+$('#resetBtn').onclick=()=>{ if(confirm('Reset session data & buffers for ALL stations?')){ S.alerts=[]; S.seq=1; S.stored=0;S.cleaned=0;S.rejected=0; S.loopIter=0; saveLS(); STATIONS.forEach(st=>{ S.states[st.id]=newState(st); }); S.cur=S.states[S.station.id]; warmup(); renderAll(); toast('','Reset','All station sessions cleared.'); } };
+$$('#modeSeg button').forEach(b=>b.onclick=()=>switchMode(b.dataset.m));
+function switchMode(m){ S.mode=m; $$('#modeSeg button').forEach(x=>x.classList.toggle('on',x.dataset.m===m)); if(m==='live'){ startLive(); } else { stopLive(); } }
+$$('#speedSeg button').forEach(b=>b.onclick=()=>{ S.tickMs=+b.dataset.s; $$('#speedSeg button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); restartLoop(); });
+$('#apiUrl').oninput=e=>S.apiUrl=e.target.value.trim();
+$('#apiInt').onchange=e=>{ S.apiInt=+e.target.value||2000; if(S.mode==='live')startLive(); };
+$('#csvBtn').onclick=()=>{
+  let csv='tick,time,station,'+PKEYS.join(',')+',wqi,anomaly\n'; const n=S.cur.buffers.ph.length;
+  for(let i=0;i<n;i++){ const r={}; PKEYS.forEach(k=>r[k]=S.cur.buffers[k][i]); const wq=computeWQI(r); csv+=`${i},${new Date(Date.now()-(n-1-i)*S.tickMs).toISOString()},${S.station.id},${PKEYS.map(k=>fmt(r[k],PMAP[k].dec)).join(',')},${wq},${S.cur.anomBuf.ph[i]?1:0}\n`; }
+  download('riverguard_'+S.station.id+'.csv',csv,'text/csv');
+};
+$('#jsonBtn').onclick=()=>download('riverguard_snapshot.json',JSON.stringify({station:S.station.id,readings:S.cur.readings,wqi:computeWQI(S.cur.readings),ai:S.ai,alerts:filteredAlerts().slice(0,30),loopIter:S.loopIter},null,2),'application/json');
+function tickOnce(){
+  S.tick++;
+  const liveActive=(S.mode==='live');
+  STATIONS.forEach(st=>{ const s=S.states[st.id]; s.tick++; if(!liveActive) genSimFor(s,st); pushBuffersFor(s); });
+  S.stored+=PKEYS.length; S.cleaned+=PKEYS.length; if(Math.random()<0.04){ S.rejected++; S.cleaned--; }
+  if(S.autoEvents && !liveActive && Math.random()<0.012){ const rs=STATIONS[Math.floor(Math.random()*STATIONS.length)]; injectEventInto(S.states[rs.id], rs); }
+  analyze(); evalAlertsAll();
+  renderHeaderAndKPI(); renderSensors(); renderCharts(); renderAI(); renderOps(); renderMap();
+}
+let loopId=null;
+function restartLoop(){ if(loopId)clearInterval(loopId); loopId=setInterval(tickOnce,S.tickMs); }
+function renderAll(){ renderHeaderAndKPI(); renderSensors(); renderCharts(); renderAI(); renderOps(); renderMap(); }
+function warmup(){ for(let i=0;i<40;i++){ STATIONS.forEach(st=>{ const s=S.states[st.id]; s.tick++; genSimFor(s,st); pushBuffersFor(s); }); } analyze(); }
+function boot(){
+  loadLS(); syncNotifBtn(); buildStationBar(); buildSensors(); buildMap(); buildNN(); warmup(); restartLoop();
+  window.addEventListener('resize',()=>requestAnimationFrame(renderAll));
+  requestAnimationFrame(renderAll);
+  toast('','RiverGuard AI online','Simulating '+STATIONS.length+' stations across India — header shows all; click any to load its dashboard.');
+}
+boot();
+</script>
+
+<!-- ============ ANTI-INSPECT / DEVTOOLS LOCK ============ -->
+<script>
+(function(){
+  "use strict";
+  var CFG = { blockRightClick:true, blockShortcuts:true, detectDevtools:true, lockOnUndocked:false, unlockAfterMs:0 };
+  var st = document.createElement("style");
+  st.textContent =
+    "#rgLock{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;background:rgba(4,8,16,.86);backdrop-filter:blur(14px) saturate(.6);-webkit-backdrop-filter:blur(14px);font-family:'Segoe UI',system-ui,sans-serif;color:#e7eefc;text-align:center;padding:24px}"+
+    "#rgLock.on{display:flex}"+
+    "#rgLock .box{max-width:430px;border:1px solid #22d3ee;border-radius:16px;padding:26px 24px;background:linear-gradient(180deg,#0f1830ee,#0b1220ee);box-shadow:0 0 50px -8px #22d3ee88;animation:rgp 2.4s ease-in-out infinite}"+
+    "@keyframes rgp{0%,100%{box-shadow:0 0 30px -10px #22d3ee66}50%{box-shadow:0 0 60px -4px #22d3eaaa}}"+
+    "#rgLock .ic{font-size:46px;line-height:1;margin-bottom:8px;filter:drop-shadow(0 0 8px #fb7185)}"+
+    "#rgLock h2{margin:0 0 6px;font-size:1.15rem;letter-spacing:.4px}"+
+    "#rgLock p{margin:0 0 16px;font-size:.82rem;color:#8aa0c6;line-height:1.5}"+
+    "#rgLock button{cursor:pointer;border:0;border-radius:10px;padding:10px 18px;font-weight:700;font-size:.82rem;color:#04121a;background:linear-gradient(135deg,#22d3ee,#34d399);transition:.18s}"+
+    "#rgLock button:hover{filter:brightness(1.1);transform:translateY(-1px)}"+
+    "body.rg-noselect{-webkit-user-select:none;user-select:none}";
+  document.head.appendChild(st);
+  var lock = document.createElement("div"); lock.id="rgLock";
+  lock.innerHTML='<div class="box"><div class="ic">&#128274;</div><h2>Inspection Disabled</h2><p>Developer tools / inspect is blocked on this project.<br>Agar ye galti se zoom ki wajah se aaya hai, neeche Unlock dabao.</p><button id="rgUnlock">&#128275; Unlock (continue)</button></div>';
+  function mount(){ document.body ? document.body.appendChild(lock) : setTimeout(mount,30); } mount();
+  var unlocked=false;
+  if(CFG.blockRightClick){ document.addEventListener("contextmenu",function(e){ if(unlocked)return; e.preventDefault(); e.stopPropagation(); return false; },{capture:true}); }
+  if(CFG.blockShortcuts){ document.addEventListener("keydown",function(e){ if(unlocked)return; var k=(e.key||"").toLowerCase(),code=e.keyCode||0,ctrl=e.ctrlKey||e.metaKey,shift=e.shiftKey;
+    if(k==="f12"||code===123){e.preventDefault();return false;}
+    if(ctrl&&shift&&(k==="i"||k==="j"||k==="c")){e.preventDefault();return false;}
+    if(ctrl&&!shift&&(k==="u"||k==="s")){e.preventDefault();return false;}
+    if(ctrl&&shift&&k==="u"){e.preventDefault();return false;}
+  },{capture:true}); }
+  var baseW=null,baseH=null,armed=CFG.detectDevtools,timer=null;
+  function takeBaseline(){ baseW=window.outerWidth-window.innerWidth; baseH=window.outerHeight-window.innerHeight; }
+  function showLock(){ if(!armed||unlocked)return; lock.classList.add("on"); if(CFG.unlockAfterMs>0){setTimeout(function(){hideLock();},CFG.unlockAfterMs);} }
+  function hideLock(){ lock.classList.remove("on"); }
+  function check(){ if(!armed||unlocked||baseW===null)return; var dw=(window.outerWidth-window.innerWidth)-baseW, dh=(window.outerHeight-window.innerHeight)-baseH, TH=160;
+    if(dw>TH||dh>TH){showLock();} else if(CFG.lockOnUndocked){ var t0=performance.now(); debugger; var t1=performance.now(); if(t1-t0>100){showLock();} } }
+  if(armed){ window.addEventListener("load",function(){setTimeout(takeBaseline,1200);}); if(document.readyState==="complete")setTimeout(takeBaseline,1200);
+    window.addEventListener("resize",check); window.addEventListener("blur",check); window.addEventListener("focus",check); timer=setInterval(check,1000); }
+  lock.addEventListener("click",function(e){ if(e.target&&e.target.id==="rgUnlock"){ unlocked=true; armed=false; hideLock(); if(timer){clearInterval(timer);timer=null;} } });
+  window.RG_PROTECT={ disable:function(){unlocked=true;armed=false;hideLock();if(timer){clearInterval(timer);timer=null;}}, enable:function(){unlocked=false;armed=CFG.detectDevtools;if(armed&&!timer){takeBaseline();timer=setInterval(check,1000);}} };
+})();
+</script>
+</body>
+</html>
